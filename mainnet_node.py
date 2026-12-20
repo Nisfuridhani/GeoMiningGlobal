@@ -1,3 +1,4 @@
+import threading
 import requests
 from urllib.parse import urlparse
 import hashlib
@@ -227,6 +228,23 @@ class MainnetBlockchain:
         self.save_data()
         return True, "Transaksi L2 sah dan masuk antrean Rollup!"
 
+TREASURY_FILE = 'treasury_wallet.json'
+
+def get_or_create_treasury():
+    if os.path.exists(TREASURY_FILE):
+        with open(TREASURY_FILE, 'r') as f:
+            return json.load(f)
+    sk = SigningKey.generate(curve=SECP256k1)
+    vk = sk.get_verifying_key()
+    wallet = {
+        'public_key': vk.to_string().hex(),
+        'private_key': sk.to_string().hex()
+    }
+    with open(TREASURY_FILE, 'w') as f:
+        json.dump(wallet, f, indent=4)
+    return wallet
+
+TREASURY_WALLET = get_or_create_treasury()
 blockchain = MainnetBlockchain()
 
 HTML_TEMPLATE = """
@@ -398,6 +416,14 @@ function copyText(text, label) {
     <h2>GeoMiningGlobal <span style="color:#10b981;">MAINNET</span></h2>
     <div id="saved-wallet-status"></div>
 
+    <div class="card" style="border: 1px solid #10b981;">
+        <h3 style="color:#10b981;">Kontrak Penampung Node (Auto-Mining Aktif)</h3>
+        <div style="font-size:12px; color:#94a3b8; margin-bottom:5px;">Menambang otomatis di latar belakang selama server node hidup:</div>
+        <div style="font-size:11px; color:#38bdf8; word-break:break-all; background:#020617; padding:8px; border-radius:6px;">{{ treasury_pub }}</div>
+        <div style="font-size:15px; font-weight:bold; color:#10b981; margin:8px 0;">Saldo Penampung: {{ treasury_bal }} GMC</div>
+        <button type="button" style="background:#3b82f6; color:white; padding:6px; font-size:12px;" onclick="copyText('{{ treasury_pub }}', 'Alamat Kontrak Penampung')">Salin Alamat Penampung</button>
+    </div>
+
     <div class="card" style="border: 1px solid #f59e0b;">
         <h3 style="color:#f59e0b;">Statistik Suplai GMC (Model Bitcoin)</h3>
         <div style="font-size:13px; line-height:1.6;">
@@ -432,6 +458,14 @@ function copyText(text, label) {
             <input type="hidden" name="miner" id="share_miner">
             <input type="hidden" name="nonce" id="share_nonce">
         </form>
+    </div>
+
+    <div class="card" style="border: 1px solid #10b981;">
+        <h3 style="color:#10b981;">Kontrak Penampung Node (Auto-Mining Aktif)</h3>
+        <div style="font-size:12px; color:#94a3b8; margin-bottom:5px;">Menambang otomatis di latar belakang selama server node hidup:</div>
+        <div style="font-size:11px; color:#38bdf8; word-break:break-all; background:#020617; padding:8px; border-radius:6px;">{{ treasury_pub }}</div>
+        <div style="font-size:15px; font-weight:bold; color:#10b981; margin:8px 0;">Saldo Penampung: {{ treasury_bal }} GMC</div>
+        <button type="button" style="background:#3b82f6; color:white; padding:6px; font-size:12px;" onclick="copyText('{{ treasury_pub }}', 'Alamat Kontrak Penampung')">Salin Alamat Penampung</button>
     </div>
 
     <div class="card" style="border: 1px solid #f59e0b;">
@@ -528,7 +562,7 @@ def index():
     new_priv = request.args.get('new_priv', '')
     balances = blockchain.get_all_balances()
     return render_template_string(
-        HTML_TEMPLATE, msg=msg, new_pub=new_pub, new_priv=new_priv, balances=balances, nodes_list=list(blockchain.nodes), last_block_hash=blockchain.hash_block(blockchain.get_last_block()), diff_score=blockchain.get_current_difficulty_score(), target_hex=blockchain.get_current_target_hex(), share_target_hex=blockchain.get_share_target_hex(), time_left=blockchain.get_block_time_left(), current_reward=blockchain.get_current_reward(), circulating=blockchain.get_circulating_supply(), remaining=round(MAX_SUPPLY - blockchain.get_circulating_supply(), 8),
+        HTML_TEMPLATE, msg=msg, new_pub=new_pub, new_priv=new_priv, balances=balances, nodes_list=list(blockchain.nodes), treasury_pub=TREASURY_WALLET['public_key'], treasury_bal=blockchain.get_balance(TREASURY_WALLET['public_key']), last_block_hash=blockchain.hash_block(blockchain.get_last_block()), diff_score=blockchain.get_current_difficulty_score(), target_hex=blockchain.get_current_target_hex(), share_target_hex=blockchain.get_share_target_hex(), time_left=blockchain.get_block_time_left(), current_reward=blockchain.get_current_reward(), circulating=blockchain.get_circulating_supply(), remaining=round(MAX_SUPPLY - blockchain.get_circulating_supply(), 8),
         l2=blockchain.l2_mempool, l2_json=json.dumps(blockchain.l2_mempool, indent=2),
         chain=blockchain.chain, chain_json=json.dumps(blockchain.chain, indent=2)
     )
@@ -670,6 +704,69 @@ def consensus():
     else:
         msg = "Rantai node ini sudah paling mutakhir (terpanjang)."
     return redirect(url_for('index', msg=msg))
+
+def background_node_miner():
+    nonce = 0
+    while True:
+        try:
+            if blockchain.get_circulating_supply() >= MAX_SUPPLY:
+                time.sleep(60)
+                continue
+
+            last_block = blockchain.get_last_block()
+            # Cek jika waktu 20 menit habis, reset ronde tanpa reward blok
+            if blockchain.get_block_time_left() <= 0:
+                last_block['timestamp'] = time.time()
+                blockchain.save_data()
+                nonce = 0
+                continue
+
+            prev_hash = blockchain.hash_block(last_block)
+            miner_addr = TREASURY_WALLET['public_key']
+            target_hex = blockchain.get_current_target_hex()
+            share_target_hex = blockchain.get_share_target_hex()
+
+            # Hitung batch kecil agar CPU tidak hang & tetap responsif melayani web
+            for _ in range(500):
+                nonce += 1
+                valid_block, _ = blockchain.verify_mobile_pow(prev_hash, miner_addr, nonce, target_hex)
+                if valid_block:
+                    batch = list(blockchain.l2_mempool)
+                    total_fees = sum(float(tx.get('fee', 0)) for tx in batch)
+                    reward = blockchain.get_current_reward()
+                    total_payout = round(reward + total_fees, 8)
+                    if total_payout > 0:
+                        batch.append({
+                            'pengirim': 'SISTEM_REWARD',
+                            'penerima': miner_addr,
+                            'jumlah': total_payout,
+                            'signature': f'NODE_BLOCK_POW_{nonce}',
+                            'status': f'Auto-Node Block Reward ({reward}) + Fee ({total_fees})'
+                        })
+                    blockchain.l2_mempool = []
+                    blockchain.create_block(nonce, prev_hash, batch)
+                    nonce = 0
+                    break
+
+                valid_share, _ = blockchain.verify_mobile_pow(prev_hash, miner_addr, nonce, share_target_hex)
+                if valid_share and (blockchain.get_circulating_supply() + SHARE_REWARD <= MAX_SUPPLY):
+                    last_block['transaksi_batch'].append({
+                        'pengirim': 'SISTEM_REWARD',
+                        'penerima': miner_addr,
+                        'jumlah': SHARE_REWARD,
+                        'signature': f'NODE_SHARE_POW_{nonce}',
+                        'status': 'Auto-Node Share (1 GMC)'
+                    })
+                    blockchain.save_data()
+                    # Jeda singkat setelah dapat share agar suplai tidak terkuras terlalu cepat
+                    time.sleep(5)
+                    break
+
+            time.sleep(0.2)
+        except Exception:
+            time.sleep(5)
+
+threading.Thread(target=background_node_miner, daemon=True).start()
 
 if __name__ == '__main__':
     port = int(PORT_NUM)
