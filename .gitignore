@@ -1,2 +1,7 @@
 
 treasury_wallet.json
+mainnet_data*.json
+p2p_data*.json
+data_blockchain.json
+*.backup.json
+__pycache__/
