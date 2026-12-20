@@ -9,7 +9,7 @@ from flask import Flask, request, render_template_string, redirect, url_for
 from ecdsa import SigningKey, VerifyingKey, SECP256k1, BadSignatureError
 
 app = Flask(__name__)
-PORT_NUM = sys.argv[1] if len(sys.argv) > 1 else '5000'
+PORT_NUM = os.environ.get('PORT', sys.argv[1] if len(sys.argv) > 1 else '5000')
 DATA_FILE = f'mainnet_data_{PORT_NUM}.json'
 REWARD_MINING = 50.0
 
