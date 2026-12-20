@@ -341,6 +341,54 @@
             ],
             "proof": 16847,
             "hash_sebelumnya": "1e96fa5c5748441c72acac1cdc7b25a6ff528a07a9bdef687b34bd1c825e10f3"
+        },
+        {
+            "index": 22,
+            "timestamp": 1797773368.4254518,
+            "state_root_hash": "e2679cfd5f52fb48b27681a4eebf70696a46bdac395aaba90e10face93416cb9",
+            "transaksi_batch": [
+                {
+                    "pengirim": "SISTEM_REWARD",
+                    "penerima": "e8d1d8175e3e47f1e02fee5ef8accb0286ea177f5ff1aae5fd5b82553972fc2bd76bbbfa580f264af1d9855f5b2be57c57e4781552564847df7ab21ebe47c0da",
+                    "jumlah": 50.0,
+                    "signature": "COINBASE_REWARD",
+                    "status": "L1 Reward (50.0) + Fee (0)"
+                }
+            ],
+            "proof": 64481,
+            "hash_sebelumnya": "acefd1c2e805af2c16fd7b2b88c4c52d88ff69f8e705b9736bdc4d46215a23b1"
+        },
+        {
+            "index": 23,
+            "timestamp": 1797774055.9757404,
+            "state_root_hash": "5fcf46284a607e65977620f9c4134c1dabd47fc8e4794cd8a54b6ad754b841bf",
+            "transaksi_batch": [
+                {
+                    "pengirim": "SISTEM_REWARD",
+                    "penerima": "e8d1d8175e3e47f1e02fee5ef8accb0286ea177f5ff1aae5fd5b82553972fc2bd76bbbfa580f264af1d9855f5b2be57c57e4781552564847df7ab21ebe47c0da",
+                    "jumlah": 50.0,
+                    "signature": "VERUS_POW_86637",
+                    "status": "Mobile PoW Reward (50.0) + Fee (0)"
+                }
+            ],
+            "proof": 86637,
+            "hash_sebelumnya": "4756645c71a49dcaacac3619a57f2e5f2e1f7726af5072fc97ccf33a08195a47"
+        },
+        {
+            "index": 24,
+            "timestamp": 1797774072.9069643,
+            "state_root_hash": "69f6f629ba7402b44d60e84dc20d8f20b4e840996b61c757ff58c00b6e68252f",
+            "transaksi_batch": [
+                {
+                    "pengirim": "SISTEM_REWARD",
+                    "penerima": "e8d1d8175e3e47f1e02fee5ef8accb0286ea177f5ff1aae5fd5b82553972fc2bd76bbbfa580f264af1d9855f5b2be57c57e4781552564847df7ab21ebe47c0da",
+                    "jumlah": 50.0,
+                    "signature": "VERUS_POW_70000",
+                    "status": "Mobile PoW Reward (50.0) + Fee (0)"
+                }
+            ],
+            "proof": 70000,
+            "hash_sebelumnya": "c88d852040236638cccbd6c2eb393683c0fa71db0d5ba92eb9b3bfe58180d33e"
         }
     ],
     "l2_mempool": []

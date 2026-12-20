@@ -15,6 +15,8 @@ MAX_SUPPLY = 100000000.0
 INITIAL_REWARD = 50.0
 HALVING_INTERVAL = 1000000
 TX_FEE = 0.01
+TARGET_BLOCK_TIME = 30.0
+BASE_DIFFICULTY = 5
 
 class MainnetBlockchain:
     def __init__(self):
@@ -88,6 +90,7 @@ class MainnetBlockchain:
             'state_root_hash': batch_hash,
             'transaksi_batch': l2_batch,
             'proof': proof,
+            'difficulty_score': self.get_current_difficulty_score(),
             'hash_sebelumnya': previous_hash
         }
         self.chain.append(block)
@@ -101,13 +104,38 @@ class MainnetBlockchain:
         encoded = json.dumps(block, sort_keys=True).encode()
         return hashlib.sha256(encoded).hexdigest()
 
-    def proof_of_work(self, previous_proof):
-        new_proof = 1
-        while True:
-            check = hashlib.sha256(str(new_proof**2 - previous_proof**2).encode()).hexdigest()
-            if check[:4] == '0000':
-                return new_proof
-            new_proof += 1
+    def get_current_difficulty_score(self):
+        if len(self.chain) < 2:
+            return 1.0
+        # Hitung rata-rata waktu dari maksimal 10 blok terakhir (Moving Average)
+        window = min(len(self.chain) - 1, 10)
+        actual_time = self.chain[-1]['timestamp'] - self.chain[-1 - window]['timestamp']
+        expected_time = window * TARGET_BLOCK_TIME
+        if actual_time <= 0:
+            actual_time = 1.0
+        
+        # Ambil difficulty terakhir yang tersimpan di blok
+        last_diff = float(self.chain[-1].get('difficulty_score', 1.0))
+        ratio = expected_time / actual_time
+        # Batasi lonjakan ekstrem per blok (maks naik 2x atau turun 0.5x agar stabil)
+        ratio = max(0.5, min(2.0, ratio))
+        new_diff = round(max(1.0, last_diff * ratio), 4)
+        return new_diff
+
+    def get_current_target_hex(self):
+        diff = self.get_current_difficulty_score()
+        target_int = int(MAX_TARGET / diff)
+        return hex(target_int)[2:].zfill(64)
+
+    def verify_mobile_pow(self, prev_hash, miner, nonce, target_hex):
+        seed = f"{prev_hash}:{miner}:{nonce}".encode()
+        step1 = hashlib.sha256(seed).digest()
+        scratch = bytearray(512)
+        for i in range(512):
+            scratch[i] = step1[i % 32] ^ ((i * 31) & 0xFF)
+        final_hash = hashlib.sha256(step1 + bytes(scratch)).hexdigest()
+        # Hash harus lebih kecil secara matematis dibanding Target 256-bit
+        return int(final_hash, 16) < int(target_hex, 16), final_hash
 
     def get_circulating_supply(self):
         total = 0.0
@@ -251,6 +279,83 @@ window.onload = function() {
     loadSavedWallet();
 };
 
+
+let isMining = false;
+async function sha256Bytes(buffer) {
+    const hashBuffer = await crypto.subtle.digest('SHA-256', buffer);
+    return new Uint8Array(hashBuffer);
+}
+
+function bytesToHex(bytes) {
+    return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function toggleMobileMining() {
+    const minerInput = document.getElementById('miner_addr').value.trim();
+    if (!minerInput) {
+        alert('Masukkan atau Isi Otomatis Public Key Miner terlebih dahulu!');
+        return;
+    }
+    isMining = !isMining;
+    const btn = document.getElementById('btn_start_mine');
+    const statusEl = document.getElementById('mine_status');
+    
+    if (!isMining) {
+        btn.innerText = 'Mulai Menambang dengan CPU HP';
+        btn.style.background = '#f59e0b';
+        statusEl.innerText = 'Dihentikan';
+        statusEl.style.color = '#ef4444';
+        return;
+    }
+
+    btn.innerText = 'Hentikan Penambangan';
+    btn.style.background = '#ef4444';
+    statusEl.innerText = 'Menghitung Hash di CPU HP...';
+    statusEl.style.color = '#f59e0b';
+
+    const prevHash = "{{ last_block_hash }}";
+    const targetBigInt = BigInt('0x{{ target_hex }}');
+    const encoder = new TextEncoder();
+    let nonce = Math.floor(Math.random() * 100000);
+    let hashes = 0;
+    let startTime = performance.now();
+
+    while (isMining) {
+        for (let batch = 0; batch < 250; batch++) {
+            nonce++;
+            hashes++;
+            const seed = encoder.encode(`${prevHash}:${minerInput}:${nonce}`);
+            const step1 = await sha256Bytes(seed);
+            const combined = new Uint8Array(32 + 512);
+            combined.set(step1, 0);
+            for (let i = 0; i < 512; i++) {
+                combined[32 + i] = step1[i % 32] ^ ((i * 31) & 0xFF);
+            }
+            const finalBytes = await sha256Bytes(combined);
+            const hexHash = bytesToHex(finalBytes);
+
+            if (BigInt('0x' + hexHash) < targetBigInt) {
+                isMining = false;
+                statusEl.innerText = 'BLOK DITEMUKAN! Mengirim bukti ke jaringan...';
+                statusEl.style.color = '#10b981';
+                document.getElementById('form_miner').value = minerInput;
+                document.getElementById('form_nonce').value = nonce;
+                document.getElementById('submit_block_form').submit();
+                return;
+            }
+        }
+        const now = performance.now();
+        const elapsedSec = (now - startTime) / 1000;
+        if (elapsedSec >= 0.5) {
+            document.getElementById('hashrate').innerText = Math.round(hashes / elapsedSec) + ' H/s';
+            document.getElementById('nonce_count').innerText = nonce;
+            hashes = 0;
+            startTime = now;
+        }
+        await new Promise(r => setTimeout(r, 1));
+    }
+}
+
 function copyText(text, label) {
     navigator.clipboard.writeText(text).then(function() {
         alert(label + ' berhasil disalin!');
@@ -277,6 +382,7 @@ function copyText(text, label) {
             <div><b>Suplai Beredar:</b> {{ circulating }} GMC</div>
             <div><b>Sisa Belum Tertambang:</b> {{ remaining }} GMC</div>
             <div><b>Reward Blok Saat Ini:</b> {{ current_reward }} GMC / blok (+ Fee 0.01 GMC)</div>
+            <div><b>Tingkat Kesulitan (Difficulty):</b> {{ difficulty }} Nol (Jeda: {{ target_time }} detik/blok)</div>
         </div>
     </div>
     {% if msg %}<div class="msg">{{ msg }}</div>{% endif %}
@@ -301,11 +407,19 @@ function copyText(text, label) {
         </form>
     </div>
 
-    <div class="card">
-        <h3>2. Mining Blok Baru (Reward: {{ current_reward }} GMC)</h3>
-        <form method="POST" action="/mine">
-            <input type="text" name="miner" placeholder="Masukkan Public Key Miner Anda" required>
-            <button type="submit" class="btn-mine">Mining & Rollup Sekarang</button>
+    <div class="card" style="border: 1px solid #f59e0b;">
+        <h3 style="color:#f59e0b;">2. Penambang CPU HP (Verus-Style PoW)</h3>
+        <input type="text" id="miner_addr" name="miner" placeholder="Masukkan Public Key Miner Anda" required>
+        <div style="background:#020617; padding:10px; border-radius:6px; margin:8px 0; font-size:12px;">
+            <div><b>Status:</b> <span id="mine_status" style="color:#94a3b8;">Siap Menambang</span></div>
+            <div><b>Kecepatan (Hashrate):</b> <span id="hashrate" style="color:#10b981;">0 H/s</span></div>
+            <div><b>Percobaan (Nonce):</b> <span id="nonce_count" style="color:#38bdf8;">0</span></div>
+            <div><b>Network Difficulty:</b> {{ diff_score }}x (Target: 60 detik/blok)</div>
+        </div>
+        <button type="button" id="btn_start_mine" class="btn-mine" onclick="toggleMobileMining()">Mulai Menambang dengan CPU HP</button>
+        <form id="submit_block_form" method="POST" action="/mine_submit" style="display:none;">
+            <input type="hidden" name="miner" id="form_miner">
+            <input type="hidden" name="nonce" id="form_nonce">
         </form>
     </div>
 
@@ -374,7 +488,7 @@ def index():
     new_priv = request.args.get('new_priv', '')
     balances = blockchain.get_all_balances()
     return render_template_string(
-        HTML_TEMPLATE, msg=msg, new_pub=new_pub, new_priv=new_priv, balances=balances, nodes_list=list(blockchain.nodes), circulating=blockchain.get_circulating_supply(), remaining=round(MAX_SUPPLY - blockchain.get_circulating_supply(), 8), current_reward=blockchain.get_current_reward(),
+        HTML_TEMPLATE, msg=msg, new_pub=new_pub, new_priv=new_priv, balances=balances, nodes_list=list(blockchain.nodes), last_block_hash=blockchain.hash_block(blockchain.get_last_block()), diff_score=blockchain.get_current_difficulty_score(), target_hex=blockchain.get_current_target_hex(), current_reward=blockchain.get_current_reward(), circulating=blockchain.get_circulating_supply(), remaining=round(MAX_SUPPLY - blockchain.get_circulating_supply(), 8),
         l2=blockchain.l2_mempool, l2_json=json.dumps(blockchain.l2_mempool, indent=2),
         chain=blockchain.chain, chain_json=json.dumps(blockchain.chain, indent=2)
     )
@@ -385,10 +499,41 @@ def create_wallet():
     vk = sk.get_verifying_key()
     return redirect(url_for('index', new_pub=vk.to_string().hex(), new_priv=sk.to_string().hex()))
 
+@app.route('/mine_submit', methods=['POST'])
+def mine_submit():
+    miner = request.form['miner'].strip()
+    nonce = request.form['nonce'].strip()
+    last_block = blockchain.get_last_block()
+    prev_hash = blockchain.hash_block(last_block)
+    target_hex = blockchain.get_current_target_hex()
+
+    valid, block_hash = blockchain.verify_mobile_pow(prev_hash, miner, nonce, target_hex)
+    if not valid:
+        return redirect(url_for('index', msg="Bukti penambangan (Nonce) tidak valid atau blok sudah didahului penambang lain!"))
+
+    batch = list(blockchain.l2_mempool)
+    total_fees = sum(float(tx.get('fee', 0)) for tx in batch)
+    reward = blockchain.get_current_reward()
+    total_payout = round(reward + total_fees, 8)
+    if total_payout > 0:
+        batch.append({
+            'pengirim': 'SISTEM_REWARD',
+            'penerima': miner,
+            'jumlah': total_payout,
+            'signature': f'VERUS_POW_{nonce}',
+            'status': f'Mobile PoW Reward ({reward}) + Fee ({total_fees})'
+        })
+    blockchain.l2_mempool = []
+    block = blockchain.create_block(int(nonce), prev_hash, batch)
+    return redirect(url_for('index', msg=f"Blok #{block['index']} sah ditemukan oleh CPU HP Anda! Reward: {total_payout} GMC."))
+
 @app.route('/mine', methods=['POST'])
 def mine():
     miner = request.form['miner'].strip()
     last_block = blockchain.get_last_block()
+    sisa_waktu = TARGET_BLOCK_TIME - (time.time() - last_block['timestamp'])
+    if sisa_waktu > 0:
+        return redirect(url_for('index', msg=f"Terlalu cepat! Tunggu {round(sisa_waktu, 1)} detik lagi sebelum blok berikutnya bisa ditambang."))
     proof = blockchain.proof_of_work(last_block['proof'])
     prev_hash = blockchain.hash_block(last_block)
     
