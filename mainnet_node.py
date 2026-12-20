@@ -1,0 +1,248 @@
+import hashlib
+import json
+import time
+import os
+import sys
+from flask import Flask, request, render_template_string, redirect, url_for
+from ecdsa import SigningKey, VerifyingKey, SECP256k1, BadSignatureError
+
+app = Flask(__name__)
+DATA_FILE = 'mainnet_data.json'
+REWARD_MINING = 50.0
+
+class MainnetBlockchain:
+    def __init__(self):
+        self.chain = []
+        self.l2_mempool = []
+        self.load_data()
+
+    def load_data(self):
+        if os.path.exists(DATA_FILE):
+            with open(DATA_FILE, 'r') as f:
+                data = json.load(f)
+                self.chain = data.get('chain', [])
+                self.l2_mempool = data.get('l2_mempool', [])
+        if not self.chain:
+            self.create_block(proof=100, previous_hash='0', l2_batch=[])
+
+    def save_data(self):
+        with open(DATA_FILE, 'w') as f:
+            json.dump({'chain': self.chain, 'l2_mempool': self.l2_mempool}, f, indent=4)
+
+    def create_block(self, proof, previous_hash, l2_batch):
+        batch_hash = hashlib.sha256(json.dumps(l2_batch, sort_keys=True).encode()).hexdigest() if l2_batch else "0"
+        block = {
+            'index': len(self.chain) + 1,
+            'timestamp': time.time(),
+            'state_root_hash': batch_hash,
+            'transaksi_batch': l2_batch,
+            'proof': proof,
+            'hash_sebelumnya': previous_hash
+        }
+        self.chain.append(block)
+        self.save_data()
+        return block
+
+    def get_last_block(self):
+        return self.chain[-1]
+
+    def hash_block(self, block):
+        encoded = json.dumps(block, sort_keys=True).encode()
+        return hashlib.sha256(encoded).hexdigest()
+
+    def proof_of_work(self, previous_proof):
+        new_proof = 1
+        while True:
+            check = hashlib.sha256(str(new_proof**2 - previous_proof**2).encode()).hexdigest()
+            if check[:4] == '0000':
+                return new_proof
+            new_proof += 1
+
+    def get_balance(self, address):
+        balance = 0.0
+        for block in self.chain:
+            for tx in block.get('transaksi_batch', []):
+                if tx['penerima'] == address:
+                    balance += float(tx['jumlah'])
+                if tx['pengirim'] == address:
+                    balance -= float(tx['jumlah'])
+        for tx in self.l2_mempool:
+            if tx['penerima'] == address:
+                balance += float(tx['jumlah'])
+            if tx['pengirim'] == address:
+                balance -= float(tx['jumlah'])
+        return balance
+
+    def get_all_balances(self):
+        balances = {}
+        for block in self.chain:
+            for tx in block.get('transaksi_batch', []):
+                penerima = tx['penerima']
+                pengirim = tx['pengirim']
+                jml = float(tx['jumlah'])
+                if penerima != 'SISTEM_REWARD':
+                    balances[penerima] = balances.get(penerima, 0.0) + jml
+                if pengirim != 'SISTEM_REWARD':
+                    balances[pengirim] = balances.get(pengirim, 0.0) - jml
+        return balances
+
+    def add_l2_transaction(self, sender_pub, sender_priv, recipient_pub, amount):
+        amount = float(amount)
+        if amount <= 0:
+            return False, "Jumlah harus lebih dari 0!"
+        if self.get_balance(sender_pub) < amount:
+            return False, f"Saldo tidak cukup! Saldo saat ini: {self.get_balance(sender_pub)}"
+        
+        pesan = f"{sender_pub}:{recipient_pub}:{amount}".encode()
+        try:
+            sk = SigningKey.from_string(bytes.fromhex(sender_priv), curve=SECP256k1)
+            vk = sk.get_verifying_key()
+            if vk.to_string().hex() != sender_pub:
+                return False, "Private Key tidak cocok dengan Public Key pengirim!"
+            signature = sk.sign(pesan).hex()
+            vk.verify(bytes.fromhex(signature), pesan)
+        except Exception:
+            return False, "Tanda tangan kriptografi gagal / Private Key tidak valid!"
+
+        tx = {
+            'pengirim': sender_pub,
+            'penerima': recipient_pub,
+            'jumlah': amount,
+            'signature': signature,
+            'status': 'L2 Terverifikasi ECDSA'
+        }
+        self.l2_mempool.append(tx)
+        self.save_data()
+        return True, "Transaksi L2 sah dan masuk antrean Rollup!"
+
+blockchain = MainnetBlockchain()
+
+HTML_TEMPLATE = """
+<!DOCTYPE html>
+<html>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>GeoMiningGlobal Mainnet</title>
+    <style>
+        body { font-family: sans-serif; background: #0f172a; color: #f8fafc; padding: 15px; }
+        .card { background: #1e293b; padding: 15px; border-radius: 10px; margin-bottom: 15px; }
+        input, button { width: 100%; padding: 10px; margin: 5px 0; border-radius: 6px; border: none; box-sizing: border-box; }
+        input { background: #334155; color: white; }
+        button { background: #10b981; color: #0f172a; font-weight: bold; cursor: pointer; }
+        .btn-mine { background: #f59e0b; }
+        .msg { padding: 10px; background: #3b82f6; border-radius: 6px; margin-bottom: 15px; word-break: break-all; }
+        pre { background: #020617; padding: 10px; border-radius: 6px; overflow-x: auto; font-size: 12px; color: #38bdf8; }
+        h2, h3 { margin-top: 0; color: #38bdf8; }
+    </style>
+</head>
+<body>
+    <h2>GeoMiningGlobal <span style="color:#10b981;">MAINNET</span></h2>
+    {% if msg %}<div class="msg">{{ msg }}</div>{% endif %}
+
+    <div class="card">
+        <h3>1. Buat Dompet ECDSA</h3>
+        <form method="POST" action="/wallet">
+            <button type="submit">Generate Public & Private Key</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h3>2. Mining & Rollup L2 ke L1 (Reward: 50)</h3>
+        <form method="POST" action="/mine">
+            <input type="text" name="miner" placeholder="Masukkan Public Key Miner Anda" required>
+            <button type="submit" class="btn-mine">Mining & Rollup Sekarang</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h3>3. Kirim Koin (ECDSA + Cek Saldo + L2)</h3>
+        <form method="POST" action="/send">
+            <input type="text" name="sender_pub" placeholder="Public Key Pengirim" required>
+            <input type="text" name="sender_priv" placeholder="Private Key Pengirim (Rahasia)" required>
+            <input type="text" name="recipient_pub" placeholder="Public Key Penerima" required>
+            <input type="number" step="any" name="amount" placeholder="Jumlah Koin" required>
+            <button type="submit">Tanda Tangani & Kirim ke L2</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h3>4. Cek Saldo Dompet</h3>
+        <form method="POST" action="/balance">
+            <input type="text" name="address" placeholder="Masukkan Public Key" required>
+            <button type="submit">Cek Saldo</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h3>Total Saldo Semua Dompet Aktif</h3>
+        <pre>{{ balances_json }}</pre>
+    </div>
+
+    <div class="card">
+        <h3>Antrean Layer 2 ({{ l2|length }} Tx)</h3>
+        <pre>{{ l2_json }}</pre>
+    </div>
+
+    <div class="card">
+        <h3>Rantai Utama Layer 1 ({{ chain|length }} Blok)</h3>
+        <pre>{{ chain_json }}</pre>
+    </div>
+</body>
+</html>
+"""
+
+@app.route('/', methods=['GET'])
+def index():
+    msg = request.args.get('msg', '')
+    return render_template_string(
+        HTML_TEMPLATE, msg=msg,
+        balances_json=json.dumps(blockchain.get_all_balances(), indent=2),
+        l2=blockchain.l2_mempool, l2_json=json.dumps(blockchain.l2_mempool, indent=2),
+        chain=blockchain.chain, chain_json=json.dumps(blockchain.chain, indent=2)
+    )
+
+@app.route('/wallet', methods=['POST'])
+def create_wallet():
+    sk = SigningKey.generate(curve=SECP256k1)
+    vk = sk.get_verifying_key()
+    msg = f"Public Key: {vk.to_string().hex()} | Private Key: {sk.to_string().hex()}"
+    return redirect(url_for('index', msg=msg))
+
+@app.route('/mine', methods=['POST'])
+def mine():
+    miner = request.form['miner'].strip()
+    last_block = blockchain.get_last_block()
+    proof = blockchain.proof_of_work(last_block['proof'])
+    prev_hash = blockchain.hash_block(last_block)
+    
+    batch = list(blockchain.l2_mempool)
+    batch.append({
+        'pengirim': 'SISTEM_REWARD',
+        'penerima': miner,
+        'jumlah': REWARD_MINING,
+        'signature': 'COINBASE_REWARD',
+        'status': 'L1 Reward'
+    })
+    blockchain.l2_mempool = []
+    block = blockchain.create_block(proof, prev_hash, batch)
+    return redirect(url_for('index', msg=f"Blok #{block['index']} berhasil di-mining! Reward {REWARD_MINING} dikirim."))
+
+@app.route('/send', methods=['POST'])
+def send():
+    ok, msg = blockchain.add_l2_transaction(
+        request.form['sender_pub'].strip(),
+        request.form['sender_priv'].strip(),
+        request.form['recipient_pub'].strip(),
+        request.form['amount']
+    )
+    return redirect(url_for('index', msg=msg))
+
+@app.route('/balance', methods=['POST'])
+def balance():
+    addr = request.form['address'].strip()
+    bal = blockchain.get_balance(addr)
+    return redirect(url_for('index', msg=f"Saldo untuk {addr[:16]}... adalah: {bal}"))
+
+if __name__ == '__main__':
+    port = int(sys.argv[1]) if len(sys.argv) > 1 else 5000
+    app.run(host='0.0.0.0', port=port)

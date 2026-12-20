@@ -1,0 +1,100 @@
+{
+    "chain": [
+        {
+            "index": 1,
+            "timestamp": 1797767505.349547,
+            "state_root_hash": "0",
+            "transaksi_batch": [],
+            "proof": 100,
+            "hash_sebelumnya": "0"
+        },
+        {
+            "index": 2,
+            "timestamp": 1797767622.4290144,
+            "state_root_hash": "044bb688ba37daa97b1f85e3c2c535a45f13989c49a30e9daf9c94bf1f0eb5f0",
+            "transaksi_batch": [
+                {
+                    "pengirim": "SISTEM_REWARD",
+                    "penerima": "ef8e7ee1d5ff32eaa98c7b2f52965d05ddb56bbfa2e943e42b8353210d5ed070b7361d910c2c5f1ecb2704f8ff6866bb596cc833a181cbc634cad7e968ab60f5",
+                    "jumlah": 50.0,
+                    "signature": "COINBASE_REWARD",
+                    "status": "L1 Reward"
+                }
+            ],
+            "proof": 34348,
+            "hash_sebelumnya": "faf263d0aba3b2f920cd298deea995bc0ea20503c2d1471dd65e06b97eaebe93"
+        },
+        {
+            "index": 3,
+            "timestamp": 1797767668.0651975,
+            "state_root_hash": "1a6b6295049372da9efb680587dba58b175d885a19eb8d6bd967437e0f358dbd",
+            "transaksi_batch": [
+                {
+                    "pengirim": "SISTEM_REWARD",
+                    "penerima": "ae3a87ff40dc68f6e99cf6c914856db8133244c65a1aa70c3c207237048d063b176da41ff30addbd74fcb479f75a52f5e1d1811e833400c6b4ff23c27596f24b",
+                    "jumlah": 50.0,
+                    "signature": "COINBASE_REWARD",
+                    "status": "L1 Reward"
+                }
+            ],
+            "proof": 134796,
+            "hash_sebelumnya": "3157d6f3b73281f279deeae3d7e1b5d43d918d757e31c611fd2d8aa1f27ccc25"
+        },
+        {
+            "index": 4,
+            "timestamp": 1797767729.045135,
+            "state_root_hash": "15313ad73af1281b36795a97da5cc68c83d27634c562f1cd2a756995acfd59a8",
+            "transaksi_batch": [
+                {
+                    "pengirim": "SISTEM_REWARD",
+                    "penerima": "e8d1d8175e3e47f1e02fee5ef8accb0286ea177f5ff1aae5fd5b82553972fc2bd76bbbfa580f264af1d9855f5b2be57c57e4781552564847df7ab21ebe47c0da",
+                    "jumlah": 50.0,
+                    "signature": "COINBASE_REWARD",
+                    "status": "L1 Reward"
+                }
+            ],
+            "proof": 52375,
+            "hash_sebelumnya": "698a6b5495bb9d2b8c6199b2ed69fde4147db6144dffb78791abf3f4a5a1196a"
+        },
+        {
+            "index": 5,
+            "timestamp": 1797767904.5007675,
+            "state_root_hash": "6475dede4376c52a84298be609b07057cdb41a8a79879e33d53166157a10d526",
+            "transaksi_batch": [
+                {
+                    "pengirim": "e8d1d8175e3e47f1e02fee5ef8accb0286ea177f5ff1aae5fd5b82553972fc2bd76bbbfa580f264af1d9855f5b2be57c57e4781552564847df7ab21ebe47c0da",
+                    "penerima": "25131d3d6c572a6882cfb7a5398ca58062d7a930e35d8eeafb0fa520d612d45e86f01befbc79a62f8ae20364b966736b0abb2843b0927f4ee532069a32a77e6d",
+                    "jumlah": 15.0,
+                    "signature": "0bdb8a396bc4cf234cf3d857beb412be390ac3667022b28c100109b117d070a0fe79d348bb62c3a5bac36ee22e57ba6d79f413dde497aeefdee95c97c1f9430e",
+                    "status": "L2 Terverifikasi ECDSA"
+                },
+                {
+                    "pengirim": "SISTEM_REWARD",
+                    "penerima": "e8d1d8175e3e47f1e02fee5ef8accb0286ea177f5ff1aae5fd5b82553972fc2bd76bbbfa580f264af1d9855f5b2be57c57e4781552564847df7ab21ebe47c0da",
+                    "jumlah": 50.0,
+                    "signature": "COINBASE_REWARD",
+                    "status": "L1 Reward"
+                }
+            ],
+            "proof": 113695,
+            "hash_sebelumnya": "8f055f4a81175107009e7001f0d120ea60e375d4e758c839f1a7e363cd58edf8"
+        },
+        {
+            "index": 6,
+            "timestamp": 1797768018.451147,
+            "state_root_hash": "15313ad73af1281b36795a97da5cc68c83d27634c562f1cd2a756995acfd59a8",
+            "transaksi_batch": [
+                {
+                    "pengirim": "SISTEM_REWARD",
+                    "penerima": "e8d1d8175e3e47f1e02fee5ef8accb0286ea177f5ff1aae5fd5b82553972fc2bd76bbbfa580f264af1d9855f5b2be57c57e4781552564847df7ab21ebe47c0da",
+                    "jumlah": 50.0,
+                    "signature": "COINBASE_REWARD",
+                    "status": "L1 Reward"
+                }
+            ],
+            "proof": 65286,
+            "hash_sebelumnya": "ccaff1968518a9d53c75e168462ecff0f87c894fd8ee3bcd9979761d445da9e2"
+        }
+    ],
+    "l2_mempool": []
+}
