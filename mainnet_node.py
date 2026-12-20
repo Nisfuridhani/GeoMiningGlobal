@@ -183,6 +183,51 @@ HTML_TEMPLATE = """
         h2, h3 { margin-top: 0; color: #38bdf8; }
     </style>
 <script>
+function saveWalletToBrowser(pub, priv) {
+    localStorage.setItem('gmg_pub', pub);
+    localStorage.setItem('gmg_priv', priv);
+    alert('Dompet berhasil disimpan di browser HP ini!');
+    loadSavedWallet();
+}
+
+function loadSavedWallet() {
+    var pub = localStorage.getItem('gmg_pub');
+    var priv = localStorage.getItem('gmg_priv');
+    var statusBox = document.getElementById('saved-wallet-status');
+    if (pub && priv) {
+        statusBox.innerHTML = '<div style="background:#020617; padding:10px; border-radius:6px; margin-bottom:10px; border:1px solid #3b82f6;">' +
+            '<div style="font-size:12px; color:#38bdf8; font-weight:bold;">Dompet Aktif Tersimpan di Browser:</div>' +
+            '<div style="font-size:11px; color:#94a3b8; word-break:break-all; margin:4px 0;">' + pub + '</div>' +
+            '<button type="button" style="background:#3b82f6; color:white; padding:7px; font-size:12px;" onclick="autoFillSender()">Isi Otomatis Form Pengirim & Miner</button>' +
+            '<button type="button" style="background:#475569; color:white; padding:5px; font-size:11px; margin-top:4px;" onclick="clearSavedWallet()">Hapus Dompet dari Browser</button>' +
+            '</div>';
+    } else {
+        statusBox.innerHTML = '';
+    }
+}
+
+function autoFillSender() {
+    var pub = localStorage.getItem('gmg_pub');
+    var priv = localStorage.getItem('gmg_priv');
+    if (pub && priv) {
+        document.getElementsByName('sender_pub')[0].value = pub;
+        document.getElementsByName('sender_priv')[0].value = priv;
+        document.getElementsByName('miner')[0].value = pub;
+        alert('Public Key & Private Key berhasil diisi otomatis!');
+    }
+}
+
+function clearSavedWallet() {
+    localStorage.removeItem('gmg_pub');
+    localStorage.removeItem('gmg_priv');
+    loadSavedWallet();
+    alert('Dompet dihapus dari penyimpanan browser.');
+}
+
+window.onload = function() {
+    loadSavedWallet();
+};
+
 function copyText(text, label) {
     navigator.clipboard.writeText(text).then(function() {
         alert(label + ' berhasil disalin!');
@@ -200,6 +245,7 @@ function copyText(text, label) {
 </head>
 <body>
     <h2>GeoMiningGlobal <span style="color:#10b981;">MAINNET</span></h2>
+    <div id="saved-wallet-status"></div>
     {% if msg %}<div class="msg">{{ msg }}</div>{% endif %}
 
     {% if new_pub %}
@@ -211,6 +257,7 @@ function copyText(text, label) {
         <p style="font-size:12px; margin-bottom:4px; margin-top:10px;"><b>Private Key (Rahasia):</b></p>
         <pre>{{ new_priv }}</pre>
         <button type="button" style="background:#ef4444; color:white;" onclick="copyText('{{ new_priv }}', 'Private Key')">Salin Private Key</button>
+        <button type="button" style="background:#10b981; color:#0f172a; margin-top:6px;" onclick="saveWalletToBrowser('{{ new_pub }}', '{{ new_priv }}')">Simpan Dompet Ini di Browser (Auto-Login)</button>
     </div>
     {% endif %}
 
@@ -236,7 +283,8 @@ function copyText(text, label) {
             <input type="text" name="sender_priv" placeholder="Private Key Pengirim (Rahasia)" required>
             <input type="text" name="recipient_pub" placeholder="Public Key Penerima" required>
             <input type="number" step="any" name="amount" placeholder="Jumlah Koin" required>
-            <button type="submit">Tanda Tangani & Kirim ke L2</button>
+            <button type="submit">Kirim & Sahkan Instan (Tanpa Tertunda)</button>
+            <button type="button" style="background:#334155; color:#38bdf8; font-size:12px;" onclick="saveWalletToBrowser(document.getElementsByName('sender_pub')[0].value, document.getElementsByName('sender_priv')[0].value)">Simpan Kunci Pengirim di Atas ke Browser</button>
         </form>
     </div>
 
@@ -325,13 +373,24 @@ def mine():
 
 @app.route('/send', methods=['POST'])
 def send():
+    sender_pub = request.form['sender_pub'].strip()
     ok, msg = blockchain.add_l2_transaction(
-        request.form['sender_pub'].strip(),
+        sender_pub,
         request.form['sender_priv'].strip(),
         request.form['recipient_pub'].strip(),
         request.form['amount']
     )
-    return redirect(url_for('index', msg=msg))
+    if not ok:
+        return redirect(url_for('index', msg=msg))
+    
+    # Otomatis Rollup & Cetak Blok ke Layer 1 agar tidak tertunda
+    last_block = blockchain.get_last_block()
+    proof = blockchain.proof_of_work(last_block['proof'])
+    prev_hash = blockchain.hash_block(last_block)
+    batch = list(blockchain.l2_mempool)
+    blockchain.l2_mempool = []
+    block = blockchain.create_block(proof, prev_hash, batch)
+    return redirect(url_for('index', msg=f"Transaksi instan berhasil & langsung disahkan ke Blok #{block['index']}!"))
 
 @app.route('/balance', methods=['POST'])
 def balance():
