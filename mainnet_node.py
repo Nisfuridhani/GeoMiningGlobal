@@ -15,7 +15,8 @@ MAX_SUPPLY = 100000000.0
 INITIAL_REWARD = 50.0
 HALVING_INTERVAL = 1000000
 TX_FEE = 0.01
-TARGET_BLOCK_TIME = 60.0
+TARGET_BLOCK_TIME = 1200.0
+SHARE_REWARD = 1.0
 MAX_TARGET = (1 << 256) // 5242880
 TARGET_BLOCK_TIME = 30.0
 BASE_DIFFICULTY = 5
@@ -128,6 +129,16 @@ class MainnetBlockchain:
         diff = self.get_current_difficulty_score()
         target_int = int(MAX_TARGET / diff)
         return hex(target_int)[2:].zfill(64)
+
+    def get_share_target_hex(self):
+        # Target share 16x lebih mudah dari blok utama agar HP bisa mengumpulkan 1 GMC per share
+        diff = self.get_current_difficulty_score()
+        share_target_int = int((MAX_TARGET / diff) * 16)
+        return hex(min(share_target_int, (1 << 256) - 1))[2:].zfill(64)
+
+    def get_block_time_left(self):
+        elapsed = time.time() - self.chain[-1]['timestamp']
+        return max(0.0, round(TARGET_BLOCK_TIME - elapsed, 1))
 
     def verify_mobile_pow(self, prev_hash, miner, nonce, target_hex):
         seed = f"{prev_hash}:{miner}:{nonce}".encode()
@@ -317,6 +328,7 @@ async function toggleMobileMining() {
 
     const prevHash = "{{ last_block_hash }}";
     const targetBigInt = BigInt('0x{{ target_hex }}');
+    const shareTargetBigInt = BigInt('0x{{ share_target_hex }}');
     const encoder = new TextEncoder();
     let nonce = Math.floor(Math.random() * 100000);
     let hashes = 0;
@@ -336,13 +348,22 @@ async function toggleMobileMining() {
             const finalBytes = await sha256Bytes(combined);
             const hexHash = bytesToHex(finalBytes);
 
-            if (BigInt('0x' + hexHash) < targetBigInt) {
+            const hashVal = BigInt('0x' + hexHash);
+            if (hashVal < targetBigInt) {
                 isMining = false;
                 statusEl.innerText = 'BLOK DITEMUKAN! Mengirim bukti ke jaringan...';
                 statusEl.style.color = '#10b981';
                 document.getElementById('form_miner').value = minerInput;
                 document.getElementById('form_nonce').value = nonce;
                 document.getElementById('submit_block_form').submit();
+                return;
+            } else if (hashVal < shareTargetBigInt) {
+                isMining = false;
+                statusEl.innerText = 'SHARE DITEMUKAN! Mengklaim 1 GMC...';
+                statusEl.style.color = '#38bdf8';
+                document.getElementById('share_miner').value = minerInput;
+                document.getElementById('share_nonce').value = nonce;
+                document.getElementById('submit_share_form').submit();
                 return;
             }
         }
@@ -407,6 +428,10 @@ function copyText(text, label) {
         <form method="POST" action="/wallet">
             <button type="submit">Generate Public & Private Key</button>
         </form>
+        <form id="submit_share_form" method="POST" action="/claim_share" style="display:none;">
+            <input type="hidden" name="miner" id="share_miner">
+            <input type="hidden" name="nonce" id="share_nonce">
+        </form>
     </div>
 
     <div class="card" style="border: 1px solid #f59e0b;">
@@ -416,12 +441,17 @@ function copyText(text, label) {
             <div><b>Status:</b> <span id="mine_status" style="color:#94a3b8;">Siap Menambang</span></div>
             <div><b>Kecepatan (Hashrate):</b> <span id="hashrate" style="color:#10b981;">0 H/s</span></div>
             <div><b>Percobaan (Nonce):</b> <span id="nonce_count" style="color:#38bdf8;">0</span></div>
-            <div><b>Network Difficulty:</b> {{ diff_score }}x (Target: 60 detik/blok)</div>
+            <div><b>Network Difficulty:</b> {{ diff_score }}x (Batas Waktu Blok: 20 Menit)</div>
+            <div><b>Sisa Waktu Ronde Blok:</b> <span style='color:#f59e0b;'>{{ time_left }} detik</span></div>
         </div>
         <button type="button" id="btn_start_mine" class="btn-mine" onclick="toggleMobileMining()">Mulai Menambang dengan CPU HP</button>
         <form id="submit_block_form" method="POST" action="/mine_submit" style="display:none;">
             <input type="hidden" name="miner" id="form_miner">
             <input type="hidden" name="nonce" id="form_nonce">
+        </form>
+        <form id="submit_share_form" method="POST" action="/claim_share" style="display:none;">
+            <input type="hidden" name="miner" id="share_miner">
+            <input type="hidden" name="nonce" id="share_nonce">
         </form>
     </div>
 
@@ -435,6 +465,10 @@ function copyText(text, label) {
             <button type="submit">Kirim & Sahkan Instan (Tanpa Tertunda)</button>
             <button type="button" style="background:#334155; color:#38bdf8; font-size:12px;" onclick="saveWalletToBrowser(document.getElementsByName('sender_pub')[0].value, document.getElementsByName('sender_priv')[0].value)">Simpan Kunci Pengirim di Atas ke Browser</button>
         </form>
+        <form id="submit_share_form" method="POST" action="/claim_share" style="display:none;">
+            <input type="hidden" name="miner" id="share_miner">
+            <input type="hidden" name="nonce" id="share_nonce">
+        </form>
     </div>
 
     <div class="card">
@@ -442,6 +476,10 @@ function copyText(text, label) {
         <form method="POST" action="/balance">
             <input type="text" name="address" placeholder="Masukkan Public Key" required>
             <button type="submit">Cek Saldo</button>
+        </form>
+        <form id="submit_share_form" method="POST" action="/claim_share" style="display:none;">
+            <input type="hidden" name="miner" id="share_miner">
+            <input type="hidden" name="nonce" id="share_nonce">
         </form>
     </div>
 
@@ -490,7 +528,7 @@ def index():
     new_priv = request.args.get('new_priv', '')
     balances = blockchain.get_all_balances()
     return render_template_string(
-        HTML_TEMPLATE, msg=msg, new_pub=new_pub, new_priv=new_priv, balances=balances, nodes_list=list(blockchain.nodes), last_block_hash=blockchain.hash_block(blockchain.get_last_block()), diff_score=blockchain.get_current_difficulty_score(), target_hex=blockchain.get_current_target_hex(), current_reward=blockchain.get_current_reward(), circulating=blockchain.get_circulating_supply(), remaining=round(MAX_SUPPLY - blockchain.get_circulating_supply(), 8),
+        HTML_TEMPLATE, msg=msg, new_pub=new_pub, new_priv=new_priv, balances=balances, nodes_list=list(blockchain.nodes), last_block_hash=blockchain.hash_block(blockchain.get_last_block()), diff_score=blockchain.get_current_difficulty_score(), target_hex=blockchain.get_current_target_hex(), share_target_hex=blockchain.get_share_target_hex(), time_left=blockchain.get_block_time_left(), current_reward=blockchain.get_current_reward(), circulating=blockchain.get_circulating_supply(), remaining=round(MAX_SUPPLY - blockchain.get_circulating_supply(), 8),
         l2=blockchain.l2_mempool, l2_json=json.dumps(blockchain.l2_mempool, indent=2),
         chain=blockchain.chain, chain_json=json.dumps(blockchain.chain, indent=2)
     )
@@ -501,6 +539,32 @@ def create_wallet():
     vk = sk.get_verifying_key()
     return redirect(url_for('index', new_pub=vk.to_string().hex(), new_priv=sk.to_string().hex()))
 
+@app.route('/claim_share', methods=['POST'])
+def claim_share():
+    miner = request.form['miner'].strip()
+    nonce = request.form['nonce'].strip()
+    last_block = blockchain.get_last_block()
+    prev_hash = blockchain.hash_block(last_block)
+    share_target = blockchain.get_share_target_hex()
+
+    valid, _ = blockchain.verify_mobile_pow(prev_hash, miner, nonce, share_target)
+    if not valid:
+        return redirect(url_for('index', msg="Share tidak valid atau ronde blok sudah berganti!"))
+
+    if blockchain.get_circulating_supply() + SHARE_REWARD > MAX_SUPPLY:
+        return redirect(url_for('index', msg="Maksimal suplai 100.000.000 GMC telah habis tertambang!"))
+
+    # Catat hadiah 1 GMC sebagai transaksi langsung di blok berjalan atau antrean L1
+    last_block['transaksi_batch'].append({
+        'pengirim': 'SISTEM_REWARD',
+        'penerima': miner,
+        'jumlah': SHARE_REWARD,
+        'signature': f'SHARE_POW_{nonce}',
+        'status': 'Share Mining Reward (1 GMC)'
+    })
+    blockchain.save_data()
+    return redirect(url_for('index', msg=f"Share ditemukan! Anda mendapat {SHARE_REWARD} GMC dari hasil tambang."))
+
 @app.route('/mine_submit', methods=['POST'])
 def mine_submit():
     miner = request.form['miner'].strip()
@@ -508,6 +572,12 @@ def mine_submit():
     last_block = blockchain.get_last_block()
     prev_hash = blockchain.hash_block(last_block)
     target_hex = blockchain.get_current_target_hex()
+
+    if blockchain.get_block_time_left() <= 0:
+        # Waktu 20 menit habis: blok gagal dipecahkan tepat waktu, tidak ada block reward, ronde di-reset
+        last_block['timestamp'] = time.time()
+        blockchain.save_data()
+        return redirect(url_for('index', msg="Waktu 20 menit habis! Gagal memecahkan blok utama (0 Block Reward). Ronde baru dimulai!"))
 
     valid, block_hash = blockchain.verify_mobile_pow(prev_hash, miner, nonce, target_hex)
     if not valid:

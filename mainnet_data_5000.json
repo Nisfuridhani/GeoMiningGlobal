@@ -406,6 +406,23 @@
             "proof": 63664,
             "difficulty_score": 1.0,
             "hash_sebelumnya": "c445488cc8e9e19446a36344b555d2235cd121855221ec3b3aa2e3ee9c51afde"
+        },
+        {
+            "index": 26,
+            "timestamp": 1797774946.6214278,
+            "state_root_hash": "32f2dbd99f5f849b22cb62c175b2ee64dc275184d9de1bbac8b82bed0b710489",
+            "transaksi_batch": [
+                {
+                    "pengirim": "SISTEM_REWARD",
+                    "penerima": "e8d1d8175e3e47f1e02fee5ef8accb0286ea177f5ff1aae5fd5b82553972fc2bd76bbbfa580f264af1d9855f5b2be57c57e4781552564847df7ab21ebe47c0da",
+                    "jumlah": 50.0,
+                    "signature": "VERUS_POW_336649",
+                    "status": "Mobile PoW Reward (50.0) + Fee (0)"
+                }
+            ],
+            "proof": 336649,
+            "difficulty_score": 1.0,
+            "hash_sebelumnya": "fe7a9f556970ae6e6a619d89e9d04055970ed674e6429b369f93aa1725f26cc2"
         }
     ],
     "l2_mempool": []
