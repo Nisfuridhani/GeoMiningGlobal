@@ -94,6 +94,54 @@
             ],
             "proof": 65286,
             "hash_sebelumnya": "ccaff1968518a9d53c75e168462ecff0f87c894fd8ee3bcd9979761d445da9e2"
+        },
+        {
+            "index": 7,
+            "timestamp": 1797768645.7464283,
+            "state_root_hash": "f704602e20a79b8c33642790c76e0ca30cbde129cabbc8d278cffe7628f62a8c",
+            "transaksi_batch": [
+                {
+                    "pengirim": "SISTEM_REWARD",
+                    "penerima": "81e46b6beecb8e0d5b17c60eb9eac26d1854f4e4c9466c19ae4bcdd28341d21b7f57546c3a61c4c65f0067162db1fac3f1be65d46e59912b75c250f27aacd27a",
+                    "jumlah": 50.0,
+                    "signature": "COINBASE_REWARD",
+                    "status": "L1 Reward"
+                }
+            ],
+            "proof": 240236,
+            "hash_sebelumnya": "3bbba200cc1768e78ed1b91a7f30a2ad396b5d2a0b7b8405e2e2ddd794412efc"
+        },
+        {
+            "index": 8,
+            "timestamp": 1797768651.607449,
+            "state_root_hash": "f704602e20a79b8c33642790c76e0ca30cbde129cabbc8d278cffe7628f62a8c",
+            "transaksi_batch": [
+                {
+                    "pengirim": "SISTEM_REWARD",
+                    "penerima": "81e46b6beecb8e0d5b17c60eb9eac26d1854f4e4c9466c19ae4bcdd28341d21b7f57546c3a61c4c65f0067162db1fac3f1be65d46e59912b75c250f27aacd27a",
+                    "jumlah": 50.0,
+                    "signature": "COINBASE_REWARD",
+                    "status": "L1 Reward"
+                }
+            ],
+            "proof": 240236,
+            "hash_sebelumnya": "3bbba200cc1768e78ed1b91a7f30a2ad396b5d2a0b7b8405e2e2ddd794412efc"
+        },
+        {
+            "index": 9,
+            "timestamp": 1797768666.6020322,
+            "state_root_hash": "15313ad73af1281b36795a97da5cc68c83d27634c562f1cd2a756995acfd59a8",
+            "transaksi_batch": [
+                {
+                    "pengirim": "SISTEM_REWARD",
+                    "penerima": "e8d1d8175e3e47f1e02fee5ef8accb0286ea177f5ff1aae5fd5b82553972fc2bd76bbbfa580f264af1d9855f5b2be57c57e4781552564847df7ab21ebe47c0da",
+                    "jumlah": 50.0,
+                    "signature": "COINBASE_REWARD",
+                    "status": "L1 Reward"
+                }
+            ],
+            "proof": 8846,
+            "hash_sebelumnya": "0fe8502f6c368295e441dd9b1f669ef63b7906238df9817f4e40bcda4db528bc"
         }
     ],
     "l2_mempool": []

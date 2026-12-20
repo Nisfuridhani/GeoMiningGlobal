@@ -1,3 +1,5 @@
+import requests
+from urllib.parse import urlparse
 import hashlib
 import json
 import time
@@ -7,14 +9,60 @@ from flask import Flask, request, render_template_string, redirect, url_for
 from ecdsa import SigningKey, VerifyingKey, SECP256k1, BadSignatureError
 
 app = Flask(__name__)
-DATA_FILE = 'mainnet_data.json'
+PORT_NUM = sys.argv[1] if len(sys.argv) > 1 else '5000'
+DATA_FILE = f'mainnet_data_{PORT_NUM}.json'
 REWARD_MINING = 50.0
 
 class MainnetBlockchain:
     def __init__(self):
         self.chain = []
         self.l2_mempool = []
+        self.nodes = set()
         self.load_data()
+
+    def register_node(self, address):
+        parsed_url = urlparse(address)
+        if parsed_url.netloc:
+            self.nodes.add(parsed_url.netloc)
+        elif parsed_url.path:
+            self.nodes.add(parsed_url.path)
+
+    def valid_chain(self, chain):
+        last_block = chain[0]
+        current_index = 1
+        while current_index < len(chain):
+            block = chain[current_index]
+            if block['hash_sebelumnya'] != self.hash_block(last_block):
+                return False
+            last_proof = last_block['proof']
+            proof = block['proof']
+            check = hashlib.sha256(str(proof**2 - last_proof**2).encode()).hexdigest()
+            if check[:4] != '0000':
+                return False
+            last_block = block
+            current_index += 1
+        return True
+
+    def resolve_conflicts(self):
+        neighbours = self.nodes
+        new_chain = None
+        max_length = len(self.chain)
+        for node in neighbours:
+            try:
+                response = requests.get(f'http://{node}/api/chain', timeout=3)
+                if response.status_code == 200:
+                    length = response.json()['length']
+                    chain = response.json()['chain']
+                    if length > max_length and self.valid_chain(chain):
+                        max_length = length
+                        new_chain = chain
+            except Exception:
+                continue
+        if new_chain:
+            self.chain = new_chain
+            self.save_data()
+            return True
+        return False
 
     def load_data(self):
         if os.path.exists(DATA_FILE):
@@ -134,10 +182,37 @@ HTML_TEMPLATE = """
         pre { background: #020617; padding: 10px; border-radius: 6px; overflow-x: auto; font-size: 12px; color: #38bdf8; }
         h2, h3 { margin-top: 0; color: #38bdf8; }
     </style>
+<script>
+function copyText(text, label) {
+    navigator.clipboard.writeText(text).then(function() {
+        alert(label + ' berhasil disalin!');
+    }, function() {
+        var temp = document.createElement('textarea');
+        temp.value = text;
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand('copy');
+        document.body.removeChild(temp);
+        alert(label + ' berhasil disalin!');
+    });
+}
+</script>
 </head>
 <body>
     <h2>GeoMiningGlobal <span style="color:#10b981;">MAINNET</span></h2>
     {% if msg %}<div class="msg">{{ msg }}</div>{% endif %}
+
+    {% if new_pub %}
+    <div class="card" style="border: 1px solid #10b981;">
+        <h3 style="color:#10b981;">Dompet Baru Siap Digunakan!</h3>
+        <p style="font-size:12px; margin-bottom:4px;"><b>Public Key (Alamat):</b></p>
+        <pre>{{ new_pub }}</pre>
+        <button type="button" onclick="copyText('{{ new_pub }}', 'Public Key')">Salin Public Key</button>
+        <p style="font-size:12px; margin-bottom:4px; margin-top:10px;"><b>Private Key (Rahasia):</b></p>
+        <pre>{{ new_priv }}</pre>
+        <button type="button" style="background:#ef4444; color:white;" onclick="copyText('{{ new_priv }}', 'Private Key')">Salin Private Key</button>
+    </div>
+    {% endif %}
 
     <div class="card">
         <h3>1. Buat Dompet ECDSA</h3>
@@ -174,8 +249,28 @@ HTML_TEMPLATE = """
     </div>
 
     <div class="card">
+        <h3>5. Sinkronisasi Antar-Node (Konsensus)</h3>
+        <form method="POST" action="/nodes/register">
+            <input type="text" name="node_url" placeholder="Contoh: http://127.0.0.1:5000" required>
+            <button type="submit" style="background:#8b5cf6; color:white;">Daftarkan Node Tetangga</button>
+        </form>
+        <form method="POST" action="/nodes/resolve" style="margin-top:8px;">
+            <button type="submit" style="background:#06b6d4; color:#0f172a;">Sinkronkan Rantai Terpanjang Sekarang</button>
+        </form>
+        <p style="font-size:12px; color:#94a3b8; margin-top:8px;">Node Terhubung: {{ nodes_list }}</p>
+    </div>
+
+    <div class="card">
         <h3>Total Saldo Semua Dompet Aktif</h3>
-        <pre>{{ balances_json }}</pre>
+        {% for addr, bal in balances.items() %}
+        <div style="background:#020617; padding:10px; border-radius:6px; margin-bottom:8px;">
+            <div style="font-size:11px; color:#94a3b8; word-break:break-all;">{{ addr }}</div>
+            <div style="font-size:16px; font-weight:bold; color:#10b981; margin:5px 0;">Saldo: {{ bal }}</div>
+            <button type="button" style="padding:6px; font-size:12px; background:#3b82f6; color:white;" onclick="copyText('{{ addr }}', 'Alamat Dompet')">Salin Alamat</button>
+        </div>
+        {% else %}
+        <p style="font-size:13px; color:#94a3b8;">Belum ada dompet yang memiliki saldo.</p>
+        {% endfor %}
     </div>
 
     <div class="card">
@@ -194,9 +289,11 @@ HTML_TEMPLATE = """
 @app.route('/', methods=['GET'])
 def index():
     msg = request.args.get('msg', '')
+    new_pub = request.args.get('new_pub', '')
+    new_priv = request.args.get('new_priv', '')
+    balances = blockchain.get_all_balances()
     return render_template_string(
-        HTML_TEMPLATE, msg=msg,
-        balances_json=json.dumps(blockchain.get_all_balances(), indent=2),
+        HTML_TEMPLATE, msg=msg, new_pub=new_pub, new_priv=new_priv, balances=balances, nodes_list=list(blockchain.nodes),
         l2=blockchain.l2_mempool, l2_json=json.dumps(blockchain.l2_mempool, indent=2),
         chain=blockchain.chain, chain_json=json.dumps(blockchain.chain, indent=2)
     )
@@ -205,8 +302,7 @@ def index():
 def create_wallet():
     sk = SigningKey.generate(curve=SECP256k1)
     vk = sk.get_verifying_key()
-    msg = f"Public Key: {vk.to_string().hex()} | Private Key: {sk.to_string().hex()}"
-    return redirect(url_for('index', msg=msg))
+    return redirect(url_for('index', new_pub=vk.to_string().hex(), new_priv=sk.to_string().hex()))
 
 @app.route('/mine', methods=['POST'])
 def mine():
@@ -243,6 +339,25 @@ def balance():
     bal = blockchain.get_balance(addr)
     return redirect(url_for('index', msg=f"Saldo untuk {addr[:16]}... adalah: {bal}"))
 
+@app.route('/api/chain', methods=['GET'])
+def api_chain():
+    return {'chain': blockchain.chain, 'length': len(blockchain.chain)}, 200
+
+@app.route('/nodes/register', methods=['POST'])
+def register_nodes():
+    node_url = request.form['node_url'].strip()
+    blockchain.register_node(node_url)
+    return redirect(url_for('index', msg=f"Node {node_url} berhasil didaftarkan!"))
+
+@app.route('/nodes/resolve', methods=['POST'])
+def consensus():
+    replaced = blockchain.resolve_conflicts()
+    if replaced:
+        msg = "Sinkronisasi berhasil! Rantai diperbarui mengikuti node dengan blok terpanjang."
+    else:
+        msg = "Rantai node ini sudah paling mutakhir (terpanjang)."
+    return redirect(url_for('index', msg=msg))
+
 if __name__ == '__main__':
-    port = int(sys.argv[1]) if len(sys.argv) > 1 else 5000
+    port = int(PORT_NUM)
     app.run(host='0.0.0.0', port=port)
