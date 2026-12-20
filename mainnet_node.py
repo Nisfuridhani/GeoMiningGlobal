@@ -11,7 +11,10 @@ from ecdsa import SigningKey, VerifyingKey, SECP256k1, BadSignatureError
 app = Flask(__name__)
 PORT_NUM = os.environ.get('PORT', sys.argv[1] if len(sys.argv) > 1 else '5000')
 DATA_FILE = f'mainnet_data_{PORT_NUM}.json'
-REWARD_MINING = 50.0
+MAX_SUPPLY = 100000000.0
+INITIAL_REWARD = 50.0
+HALVING_INTERVAL = 1000000
+TX_FEE = 0.01
 
 class MainnetBlockchain:
     def __init__(self):
@@ -106,6 +109,24 @@ class MainnetBlockchain:
                 return new_proof
             new_proof += 1
 
+    def get_circulating_supply(self):
+        total = 0.0
+        for block in self.chain:
+            for tx in block.get('transaksi_batch', []):
+                if tx['pengirim'] == 'SISTEM_REWARD':
+                    total += float(tx['jumlah'])
+        return total
+
+    def get_current_reward(self):
+        circulating = self.get_circulating_supply()
+        if circulating >= MAX_SUPPLY:
+            return 0.0
+        halvings = len(self.chain) // HALVING_INTERVAL
+        reward = INITIAL_REWARD / (2 ** halvings)
+        if circulating + reward > MAX_SUPPLY:
+            reward = MAX_SUPPLY - circulating
+        return round(reward, 8)
+
     def get_balance(self, address):
         balance = 0.0
         for block in self.chain:
@@ -113,12 +134,12 @@ class MainnetBlockchain:
                 if tx['penerima'] == address:
                     balance += float(tx['jumlah'])
                 if tx['pengirim'] == address:
-                    balance -= float(tx['jumlah'])
+                    balance -= (float(tx['jumlah']) + float(tx.get('fee', 0)))
         for tx in self.l2_mempool:
             if tx['penerima'] == address:
                 balance += float(tx['jumlah'])
             if tx['pengirim'] == address:
-                balance -= float(tx['jumlah'])
+                balance -= (float(tx['jumlah']) + float(tx.get('fee', 0)))
         return balance
 
     def get_all_balances(self):
@@ -131,15 +152,16 @@ class MainnetBlockchain:
                 if penerima != 'SISTEM_REWARD':
                     balances[penerima] = balances.get(penerima, 0.0) + jml
                 if pengirim != 'SISTEM_REWARD':
-                    balances[pengirim] = balances.get(pengirim, 0.0) - jml
+                    balances[pengirim] = balances.get(pengirim, 0.0) - (jml + float(tx.get('fee', 0)))
         return balances
 
     def add_l2_transaction(self, sender_pub, sender_priv, recipient_pub, amount):
         amount = float(amount)
         if amount <= 0:
             return False, "Jumlah harus lebih dari 0!"
-        if self.get_balance(sender_pub) < amount:
-            return False, f"Saldo tidak cukup! Saldo saat ini: {self.get_balance(sender_pub)}"
+        total_cost = amount + TX_FEE
+        if self.get_balance(sender_pub) < total_cost:
+            return False, f"Saldo tidak cukup! Butuh {total_cost} GMC (termasuk fee {TX_FEE}). Saldo: {self.get_balance(sender_pub)}"
         
         pesan = f"{sender_pub}:{recipient_pub}:{amount}".encode()
         try:
@@ -156,6 +178,7 @@ class MainnetBlockchain:
             'pengirim': sender_pub,
             'penerima': recipient_pub,
             'jumlah': amount,
+            'fee': TX_FEE,
             'signature': signature,
             'status': 'L2 Terverifikasi ECDSA'
         }
@@ -246,6 +269,16 @@ function copyText(text, label) {
 <body>
     <h2>GeoMiningGlobal <span style="color:#10b981;">MAINNET</span></h2>
     <div id="saved-wallet-status"></div>
+
+    <div class="card" style="border: 1px solid #f59e0b;">
+        <h3 style="color:#f59e0b;">Statistik Suplai GMC (Model Bitcoin)</h3>
+        <div style="font-size:13px; line-height:1.6;">
+            <div><b>Max Supply:</b> 100.000.000 GMC</div>
+            <div><b>Suplai Beredar:</b> {{ circulating }} GMC</div>
+            <div><b>Sisa Belum Tertambang:</b> {{ remaining }} GMC</div>
+            <div><b>Reward Blok Saat Ini:</b> {{ current_reward }} GMC / blok (+ Fee 0.01 GMC)</div>
+        </div>
+    </div>
     {% if msg %}<div class="msg">{{ msg }}</div>{% endif %}
 
     {% if new_pub %}
@@ -269,7 +302,7 @@ function copyText(text, label) {
     </div>
 
     <div class="card">
-        <h3>2. Mining & Rollup L2 ke L1 (Reward: 50)</h3>
+        <h3>2. Mining Blok Baru (Reward: {{ current_reward }} GMC)</h3>
         <form method="POST" action="/mine">
             <input type="text" name="miner" placeholder="Masukkan Public Key Miner Anda" required>
             <button type="submit" class="btn-mine">Mining & Rollup Sekarang</button>
@@ -341,7 +374,7 @@ def index():
     new_priv = request.args.get('new_priv', '')
     balances = blockchain.get_all_balances()
     return render_template_string(
-        HTML_TEMPLATE, msg=msg, new_pub=new_pub, new_priv=new_priv, balances=balances, nodes_list=list(blockchain.nodes),
+        HTML_TEMPLATE, msg=msg, new_pub=new_pub, new_priv=new_priv, balances=balances, nodes_list=list(blockchain.nodes), circulating=blockchain.get_circulating_supply(), remaining=round(MAX_SUPPLY - blockchain.get_circulating_supply(), 8), current_reward=blockchain.get_current_reward(),
         l2=blockchain.l2_mempool, l2_json=json.dumps(blockchain.l2_mempool, indent=2),
         chain=blockchain.chain, chain_json=json.dumps(blockchain.chain, indent=2)
     )
@@ -360,16 +393,20 @@ def mine():
     prev_hash = blockchain.hash_block(last_block)
     
     batch = list(blockchain.l2_mempool)
-    batch.append({
-        'pengirim': 'SISTEM_REWARD',
-        'penerima': miner,
-        'jumlah': REWARD_MINING,
-        'signature': 'COINBASE_REWARD',
-        'status': 'L1 Reward'
-    })
+    total_fees = sum(float(tx.get('fee', 0)) for tx in batch)
+    reward = blockchain.get_current_reward()
+    total_payout = round(reward + total_fees, 8)
+    if total_payout > 0:
+        batch.append({
+            'pengirim': 'SISTEM_REWARD',
+            'penerima': miner,
+            'jumlah': total_payout,
+            'signature': 'COINBASE_REWARD',
+            'status': f'L1 Reward ({reward}) + Fee ({total_fees})'
+        })
     blockchain.l2_mempool = []
     block = blockchain.create_block(proof, prev_hash, batch)
-    return redirect(url_for('index', msg=f"Blok #{block['index']} berhasil di-mining! Reward {REWARD_MINING} dikirim."))
+    return redirect(url_for('index', msg=f"Blok #{block['index']} berhasil di-mining! Total Reward: {total_payout} GMC."))
 
 @app.route('/send', methods=['POST'])
 def send():
