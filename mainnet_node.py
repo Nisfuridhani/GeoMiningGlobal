@@ -1,3 +1,6 @@
+from flask import jsonify, request
+from p2p_5000 import P2PNode5000
+p2p_5000 = P2PNode5000()
 import threading
 import requests
 from urllib.parse import urlparse
@@ -745,6 +748,10 @@ def background_node_miner():
                         })
                     blockchain.l2_mempool = []
                     blockchain.create_block(nonce, prev_hash, batch)
+                    try:
+                        p2p_5000.broadcast_to_peers('/blocks/receive', blockchain.chain[-1])
+                    except Exception:
+                        pass
                     nonce = 0
                     break
 
@@ -765,6 +772,43 @@ def background_node_miner():
             time.sleep(0.2)
         except Exception:
             time.sleep(5)
+
+
+@app.route('/p2p/status', methods=['GET'])
+def p2p_status():
+    return jsonify(p2p_5000.data), 200
+
+@app.route('/p2p/add_peer', methods=['POST'])
+def p2p_add_peer():
+    req = request.get_json() or {}
+    peer = req.get('peer')
+    if peer and p2p_5000.add_peer(peer):
+        return jsonify({"status": "success", "peers": p2p_5000.data["peers"]}), 201
+    return jsonify({"status": "ignored atau invalid"}), 400
+
+@app.route('/p2p/sync', methods=['GET'])
+def p2p_sync():
+    updated, new_chain = p2p_5000.pull_and_sync_chain(blockchain.chain)
+    if updated:
+        blockchain.chain = new_chain
+        blockchain.save_data()
+        return jsonify({"status": "synced", "length": len(blockchain.chain)}), 200
+    return jsonify({"status": "already_up_to_date", "length": len(blockchain.chain)}), 200
+
+
+def background_p2p_sync():
+    while True:
+        try:
+            updated, new_chain = p2p_5000.pull_and_sync_chain(blockchain.chain)
+            if updated:
+                blockchain.chain = new_chain
+                blockchain.save_data()
+                print(f"[P2P-5000] Chain tersinkronisasi! Panjang: {len(blockchain.chain)}")
+        except Exception:
+            pass
+        time.sleep(20)
+
+threading.Thread(target=background_p2p_sync, daemon=True).start()
 
 threading.Thread(target=background_node_miner, daemon=True).start()
 

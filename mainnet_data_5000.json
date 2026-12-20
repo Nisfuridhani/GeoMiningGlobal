@@ -409,7 +409,7 @@
         },
         {
             "index": 26,
-            "timestamp": 1797774946.6214278,
+            "timestamp": 1797787029.7805593,
             "state_root_hash": "32f2dbd99f5f849b22cb62c175b2ee64dc275184d9de1bbac8b82bed0b710489",
             "transaksi_batch": [
                 {
@@ -418,11 +418,279 @@
                     "jumlah": 50.0,
                     "signature": "VERUS_POW_336649",
                     "status": "Mobile PoW Reward (50.0) + Fee (0)"
+                },
+                {
+                    "pengirim": "SISTEM_REWARD",
+                    "penerima": "6176e003a4621fa688d732a4451f7de40f162e0a2b79d3689d2bb2983c8aab046c6e59301e888996e18452e3ca343dbe9f2a94a09c30cc2f618263bbdfe8a352",
+                    "jumlah": 1.0,
+                    "signature": "NODE_SHARE_POW_16179",
+                    "status": "Auto-Node Share (1 GMC)"
+                },
+                {
+                    "pengirim": "SISTEM_REWARD",
+                    "penerima": "6176e003a4621fa688d732a4451f7de40f162e0a2b79d3689d2bb2983c8aab046c6e59301e888996e18452e3ca343dbe9f2a94a09c30cc2f618263bbdfe8a352",
+                    "jumlah": 1.0,
+                    "signature": "NODE_SHARE_POW_7346",
+                    "status": "Auto-Node Share (1 GMC)"
+                },
+                {
+                    "pengirim": "SISTEM_REWARD",
+                    "penerima": "6176e003a4621fa688d732a4451f7de40f162e0a2b79d3689d2bb2983c8aab046c6e59301e888996e18452e3ca343dbe9f2a94a09c30cc2f618263bbdfe8a352",
+                    "jumlah": 1.0,
+                    "signature": "NODE_SHARE_POW_15916",
+                    "status": "Auto-Node Share (1 GMC)"
+                },
+                {
+                    "pengirim": "SISTEM_REWARD",
+                    "penerima": "6176e003a4621fa688d732a4451f7de40f162e0a2b79d3689d2bb2983c8aab046c6e59301e888996e18452e3ca343dbe9f2a94a09c30cc2f618263bbdfe8a352",
+                    "jumlah": 1.0,
+                    "signature": "NODE_SHARE_POW_6512",
+                    "status": "Auto-Node Share (1 GMC)"
+                },
+                {
+                    "pengirim": "SISTEM_REWARD",
+                    "penerima": "6176e003a4621fa688d732a4451f7de40f162e0a2b79d3689d2bb2983c8aab046c6e59301e888996e18452e3ca343dbe9f2a94a09c30cc2f618263bbdfe8a352",
+                    "jumlah": 1.0,
+                    "signature": "NODE_SHARE_POW_7675",
+                    "status": "Auto-Node Share (1 GMC)"
+                },
+                {
+                    "pengirim": "SISTEM_REWARD",
+                    "penerima": "6176e003a4621fa688d732a4451f7de40f162e0a2b79d3689d2bb2983c8aab046c6e59301e888996e18452e3ca343dbe9f2a94a09c30cc2f618263bbdfe8a352",
+                    "jumlah": 1.0,
+                    "signature": "NODE_SHARE_POW_1994",
+                    "status": "Auto-Node Share (1 GMC)"
+                },
+                {
+                    "pengirim": "SISTEM_REWARD",
+                    "penerima": "6176e003a4621fa688d732a4451f7de40f162e0a2b79d3689d2bb2983c8aab046c6e59301e888996e18452e3ca343dbe9f2a94a09c30cc2f618263bbdfe8a352",
+                    "jumlah": 1.0,
+                    "signature": "NODE_SHARE_POW_2131",
+                    "status": "Auto-Node Share (1 GMC)"
+                },
+                {
+                    "pengirim": "SISTEM_REWARD",
+                    "penerima": "6176e003a4621fa688d732a4451f7de40f162e0a2b79d3689d2bb2983c8aab046c6e59301e888996e18452e3ca343dbe9f2a94a09c30cc2f618263bbdfe8a352",
+                    "jumlah": 1.0,
+                    "signature": "NODE_SHARE_POW_5397",
+                    "status": "Auto-Node Share (1 GMC)"
+                },
+                {
+                    "pengirim": "SISTEM_REWARD",
+                    "penerima": "6176e003a4621fa688d732a4451f7de40f162e0a2b79d3689d2bb2983c8aab046c6e59301e888996e18452e3ca343dbe9f2a94a09c30cc2f618263bbdfe8a352",
+                    "jumlah": 1.0,
+                    "signature": "NODE_SHARE_POW_891",
+                    "status": "Auto-Node Share (1 GMC)"
+                },
+                {
+                    "pengirim": "SISTEM_REWARD",
+                    "penerima": "6176e003a4621fa688d732a4451f7de40f162e0a2b79d3689d2bb2983c8aab046c6e59301e888996e18452e3ca343dbe9f2a94a09c30cc2f618263bbdfe8a352",
+                    "jumlah": 1.0,
+                    "signature": "NODE_SHARE_POW_11065",
+                    "status": "Auto-Node Share (1 GMC)"
+                },
+                {
+                    "pengirim": "SISTEM_REWARD",
+                    "penerima": "6176e003a4621fa688d732a4451f7de40f162e0a2b79d3689d2bb2983c8aab046c6e59301e888996e18452e3ca343dbe9f2a94a09c30cc2f618263bbdfe8a352",
+                    "jumlah": 1.0,
+                    "signature": "NODE_SHARE_POW_13239",
+                    "status": "Auto-Node Share (1 GMC)"
+                },
+                {
+                    "pengirim": "SISTEM_REWARD",
+                    "penerima": "6176e003a4621fa688d732a4451f7de40f162e0a2b79d3689d2bb2983c8aab046c6e59301e888996e18452e3ca343dbe9f2a94a09c30cc2f618263bbdfe8a352",
+                    "jumlah": 1.0,
+                    "signature": "NODE_SHARE_POW_4474",
+                    "status": "Auto-Node Share (1 GMC)"
+                },
+                {
+                    "pengirim": "SISTEM_REWARD",
+                    "penerima": "6176e003a4621fa688d732a4451f7de40f162e0a2b79d3689d2bb2983c8aab046c6e59301e888996e18452e3ca343dbe9f2a94a09c30cc2f618263bbdfe8a352",
+                    "jumlah": 1.0,
+                    "signature": "NODE_SHARE_POW_10127",
+                    "status": "Auto-Node Share (1 GMC)"
                 }
             ],
             "proof": 336649,
             "difficulty_score": 1.0,
             "hash_sebelumnya": "fe7a9f556970ae6e6a619d89e9d04055970ed674e6429b369f93aa1725f26cc2"
+        },
+        {
+            "index": 27,
+            "timestamp": 1797791838.8068953,
+            "state_root_hash": "c1e1da309cd5577a46966253ece72a498613a048e7483fb107bf8f74c33ce71d",
+            "transaksi_batch": [
+                {
+                    "pengirim": "SISTEM_REWARD",
+                    "penerima": "6176e003a4621fa688d732a4451f7de40f162e0a2b79d3689d2bb2983c8aab046c6e59301e888996e18452e3ca343dbe9f2a94a09c30cc2f618263bbdfe8a352",
+                    "jumlah": 50.0,
+                    "signature": "NODE_BLOCK_POW_10528",
+                    "status": "Auto-Node Block Reward (50.0) + Fee (0)"
+                },
+                {
+                    "pengirim": "SISTEM_REWARD",
+                    "penerima": "6176e003a4621fa688d732a4451f7de40f162e0a2b79d3689d2bb2983c8aab046c6e59301e888996e18452e3ca343dbe9f2a94a09c30cc2f618263bbdfe8a352",
+                    "jumlah": 1.0,
+                    "signature": "NODE_SHARE_POW_2735",
+                    "status": "Auto-Node Share (1 GMC)"
+                },
+                {
+                    "pengirim": "SISTEM_REWARD",
+                    "penerima": "6176e003a4621fa688d732a4451f7de40f162e0a2b79d3689d2bb2983c8aab046c6e59301e888996e18452e3ca343dbe9f2a94a09c30cc2f618263bbdfe8a352",
+                    "jumlah": 1.0,
+                    "signature": "NODE_SHARE_POW_7325",
+                    "status": "Auto-Node Share (1 GMC)"
+                },
+                {
+                    "pengirim": "SISTEM_REWARD",
+                    "penerima": "6176e003a4621fa688d732a4451f7de40f162e0a2b79d3689d2bb2983c8aab046c6e59301e888996e18452e3ca343dbe9f2a94a09c30cc2f618263bbdfe8a352",
+                    "jumlah": 1.0,
+                    "signature": "NODE_SHARE_POW_11203",
+                    "status": "Auto-Node Share (1 GMC)"
+                },
+                {
+                    "pengirim": "SISTEM_REWARD",
+                    "penerima": "6176e003a4621fa688d732a4451f7de40f162e0a2b79d3689d2bb2983c8aab046c6e59301e888996e18452e3ca343dbe9f2a94a09c30cc2f618263bbdfe8a352",
+                    "jumlah": 1.0,
+                    "signature": "NODE_SHARE_POW_11153",
+                    "status": "Auto-Node Share (1 GMC)"
+                }
+            ],
+            "proof": 10528,
+            "difficulty_score": 1.0,
+            "hash_sebelumnya": "4fa35ca26e2acb4266b4896236ea65298bc19d906260cce14a3cb486afbd76dc"
+        },
+        {
+            "index": 28,
+            "timestamp": 1797797124.764162,
+            "state_root_hash": "77deea0d7ab6ee8fe24cec6bb99a3ea492ba0f04f61a7e7d8549e0cc34147563",
+            "transaksi_batch": [
+                {
+                    "pengirim": "SISTEM_REWARD",
+                    "penerima": "6176e003a4621fa688d732a4451f7de40f162e0a2b79d3689d2bb2983c8aab046c6e59301e888996e18452e3ca343dbe9f2a94a09c30cc2f618263bbdfe8a352",
+                    "jumlah": 50.0,
+                    "signature": "NODE_BLOCK_POW_11622",
+                    "status": "Auto-Node Block Reward (50.0) + Fee (0)"
+                },
+                {
+                    "pengirim": "SISTEM_REWARD",
+                    "penerima": "6176e003a4621fa688d732a4451f7de40f162e0a2b79d3689d2bb2983c8aab046c6e59301e888996e18452e3ca343dbe9f2a94a09c30cc2f618263bbdfe8a352",
+                    "jumlah": 1.0,
+                    "signature": "NODE_SHARE_POW_8416",
+                    "status": "Auto-Node Share (1 GMC)"
+                },
+                {
+                    "pengirim": "SISTEM_REWARD",
+                    "penerima": "6176e003a4621fa688d732a4451f7de40f162e0a2b79d3689d2bb2983c8aab046c6e59301e888996e18452e3ca343dbe9f2a94a09c30cc2f618263bbdfe8a352",
+                    "jumlah": 1.0,
+                    "signature": "NODE_SHARE_POW_15042",
+                    "status": "Auto-Node Share (1 GMC)"
+                },
+                {
+                    "pengirim": "SISTEM_REWARD",
+                    "penerima": "6176e003a4621fa688d732a4451f7de40f162e0a2b79d3689d2bb2983c8aab046c6e59301e888996e18452e3ca343dbe9f2a94a09c30cc2f618263bbdfe8a352",
+                    "jumlah": 1.0,
+                    "signature": "NODE_SHARE_POW_8911",
+                    "status": "Auto-Node Share (1 GMC)"
+                },
+                {
+                    "pengirim": "SISTEM_REWARD",
+                    "penerima": "6176e003a4621fa688d732a4451f7de40f162e0a2b79d3689d2bb2983c8aab046c6e59301e888996e18452e3ca343dbe9f2a94a09c30cc2f618263bbdfe8a352",
+                    "jumlah": 1.0,
+                    "signature": "NODE_SHARE_POW_1239",
+                    "status": "Auto-Node Share (1 GMC)"
+                },
+                {
+                    "pengirim": "SISTEM_REWARD",
+                    "penerima": "6176e003a4621fa688d732a4451f7de40f162e0a2b79d3689d2bb2983c8aab046c6e59301e888996e18452e3ca343dbe9f2a94a09c30cc2f618263bbdfe8a352",
+                    "jumlah": 1.0,
+                    "signature": "NODE_SHARE_POW_9332",
+                    "status": "Auto-Node Share (1 GMC)"
+                },
+                {
+                    "pengirim": "SISTEM_REWARD",
+                    "penerima": "6176e003a4621fa688d732a4451f7de40f162e0a2b79d3689d2bb2983c8aab046c6e59301e888996e18452e3ca343dbe9f2a94a09c30cc2f618263bbdfe8a352",
+                    "jumlah": 1.0,
+                    "signature": "NODE_SHARE_POW_5321",
+                    "status": "Auto-Node Share (1 GMC)"
+                },
+                {
+                    "pengirim": "SISTEM_REWARD",
+                    "penerima": "6176e003a4621fa688d732a4451f7de40f162e0a2b79d3689d2bb2983c8aab046c6e59301e888996e18452e3ca343dbe9f2a94a09c30cc2f618263bbdfe8a352",
+                    "jumlah": 1.0,
+                    "signature": "NODE_SHARE_POW_2604",
+                    "status": "Auto-Node Share (1 GMC)"
+                },
+                {
+                    "pengirim": "SISTEM_REWARD",
+                    "penerima": "6176e003a4621fa688d732a4451f7de40f162e0a2b79d3689d2bb2983c8aab046c6e59301e888996e18452e3ca343dbe9f2a94a09c30cc2f618263bbdfe8a352",
+                    "jumlah": 1.0,
+                    "signature": "NODE_SHARE_POW_5527",
+                    "status": "Auto-Node Share (1 GMC)"
+                }
+            ],
+            "proof": 11622,
+            "difficulty_score": 1.0,
+            "hash_sebelumnya": "c65c483f2c8d07b1ccf09333f0529aba01061d07cd5146104c98b8dd24817a62"
+        },
+        {
+            "index": 29,
+            "timestamp": 1797801409.7700534,
+            "state_root_hash": "0fb33981235d898ea42b5dcadaad44634775704099d863049bff562708c53ad3",
+            "transaksi_batch": [
+                {
+                    "pengirim": "SISTEM_REWARD",
+                    "penerima": "6176e003a4621fa688d732a4451f7de40f162e0a2b79d3689d2bb2983c8aab046c6e59301e888996e18452e3ca343dbe9f2a94a09c30cc2f618263bbdfe8a352",
+                    "jumlah": 50.0,
+                    "signature": "NODE_BLOCK_POW_12180",
+                    "status": "Auto-Node Block Reward (50.0) + Fee (0)"
+                },
+                {
+                    "pengirim": "SISTEM_REWARD",
+                    "penerima": "6176e003a4621fa688d732a4451f7de40f162e0a2b79d3689d2bb2983c8aab046c6e59301e888996e18452e3ca343dbe9f2a94a09c30cc2f618263bbdfe8a352",
+                    "jumlah": 1.0,
+                    "signature": "NODE_SHARE_POW_1468",
+                    "status": "Auto-Node Share (1 GMC)"
+                },
+                {
+                    "pengirim": "SISTEM_REWARD",
+                    "penerima": "6176e003a4621fa688d732a4451f7de40f162e0a2b79d3689d2bb2983c8aab046c6e59301e888996e18452e3ca343dbe9f2a94a09c30cc2f618263bbdfe8a352",
+                    "jumlah": 1.0,
+                    "signature": "NODE_SHARE_POW_11008",
+                    "status": "Auto-Node Share (1 GMC)"
+                },
+                {
+                    "pengirim": "SISTEM_REWARD",
+                    "penerima": "6176e003a4621fa688d732a4451f7de40f162e0a2b79d3689d2bb2983c8aab046c6e59301e888996e18452e3ca343dbe9f2a94a09c30cc2f618263bbdfe8a352",
+                    "jumlah": 1.0,
+                    "signature": "NODE_SHARE_POW_7286",
+                    "status": "Auto-Node Share (1 GMC)"
+                },
+                {
+                    "pengirim": "SISTEM_REWARD",
+                    "penerima": "6176e003a4621fa688d732a4451f7de40f162e0a2b79d3689d2bb2983c8aab046c6e59301e888996e18452e3ca343dbe9f2a94a09c30cc2f618263bbdfe8a352",
+                    "jumlah": 1.0,
+                    "signature": "NODE_SHARE_POW_134",
+                    "status": "Auto-Node Share (1 GMC)"
+                },
+                {
+                    "pengirim": "SISTEM_REWARD",
+                    "penerima": "6176e003a4621fa688d732a4451f7de40f162e0a2b79d3689d2bb2983c8aab046c6e59301e888996e18452e3ca343dbe9f2a94a09c30cc2f618263bbdfe8a352",
+                    "jumlah": 1.0,
+                    "signature": "NODE_SHARE_POW_4584",
+                    "status": "Auto-Node Share (1 GMC)"
+                },
+                {
+                    "pengirim": "SISTEM_REWARD",
+                    "penerima": "6176e003a4621fa688d732a4451f7de40f162e0a2b79d3689d2bb2983c8aab046c6e59301e888996e18452e3ca343dbe9f2a94a09c30cc2f618263bbdfe8a352",
+                    "jumlah": 1.0,
+                    "signature": "NODE_SHARE_POW_4637",
+                    "status": "Auto-Node Share (1 GMC)"
+                }
+            ],
+            "proof": 12180,
+            "difficulty_score": 1.0,
+            "hash_sebelumnya": "87a89ceba1cd7d1746df5ff28d930c302da5928adf5ee1c4aa22788e4e2b25e8"
         }
     ],
     "l2_mempool": []
