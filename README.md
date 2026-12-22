@@ -1,4 +1,4 @@
-# GeoMiningGlobal Blockchain (L1 Prototype)
+# GeoMiningGlobal Blockchain (L1 & L2 Prototype)
 
 Repositori pembelajaran dan pengembangan prototipe arsitektur Blockchain Layer 1 dan Layer 2 menggunakan Python dan Flask.
 
